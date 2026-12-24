@@ -1,0 +1,6 @@
+anthropic
+psycopg[binary]
+pandas
+python-dotenv
+pyyaml
+streamlit

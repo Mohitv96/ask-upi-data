@@ -1,0 +1,14 @@
+[theme]
+base = "light"
+primaryColor = "#0E7C66"
+backgroundColor = "#F1F5F4"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#16241F"
+borderColor = "#C9D5D1"
+showWidgetBorder = true
+baseRadius = "6px"
+font = "'Bricolage Grotesque':https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&display=swap"
+codeFont = "'IBM Plex Mono':https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap"
+
+[browser]
+gatherUsageStats = false

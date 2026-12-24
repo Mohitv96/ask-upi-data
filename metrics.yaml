@@ -1,0 +1,144 @@
+# metrics.yaml - the rulebook the agent reads before it writes any SQL.
+# Change the dataset later? Change this file, not the Python code.
+
+dataset:
+  name: PhonePe Pulse
+  schema: pulse
+  covers: "2018 Q1 to 2026 Q3, every quarter"
+  latest_quarter_id: 20263        # 2026 Q3 (Jul-Sep 2026)
+  scope: "PhonePe activity only. It is not all UPI in India."
+
+tables:
+  dim_state: "36 states and union territories. Columns: state_id, state_name"
+  dim_district: "790 districts. Columns: district_id, state_id, district_name, source_name"
+  dim_quarter: "35 quarters. Columns: quarter_id (20263 = 2026 Q3), year, quarter, quarter_label, months, quarter_start, financial_year (FY2025-26 = Apr 2025 to Mar 2026)"
+  fact_state_quarter: "One row per state per quarter. Columns: state_id, quarter_id, txn_count, txn_amount (rupees), registered_users, registered_merchants"
+  fact_district_quarter: "One row per district per quarter. Columns: district_id, quarter_id, txn_count, txn_amount (rupees), registered_users, registered_merchants"
+  fact_state_category: "One row per state, quarter and category. Columns: state_id, quarter_id, category (P2P, Retail, Utility), txn_count"
+
+metrics:
+  transactions:
+    meaning: "Number of payments made in the period"
+    formula: "SUM(txn_count)"
+    can_add_across_quarters: true
+    example_question: "How many transactions happened in 2025?"
+    example_sql: |
+      SELECT SUM(f.txn_count) AS transactions
+      FROM pulse.fact_state_quarter f
+      JOIN pulse.dim_quarter q USING (quarter_id)
+      WHERE q.year = 2025;
+
+  amount_crore:
+    meaning: "Value of payments in crore rupees"
+    formula: "SUM(txn_amount) / 10000000"
+    can_add_across_quarters: true
+    example_question: "Which 5 states had the highest payment value in the latest quarter?"
+    example_sql: |
+      SELECT s.state_name, ROUND(SUM(f.txn_amount) / 10000000, 0) AS amount_crore
+      FROM pulse.fact_state_quarter f
+      JOIN pulse.dim_state s USING (state_id)
+      WHERE f.quarter_id = 20263
+      GROUP BY s.state_name
+      ORDER BY amount_crore DESC
+      LIMIT 5;
+
+  average_payment:
+    meaning: "Average rupees per transaction"
+    formula: "SUM(txn_amount) / NULLIF(SUM(txn_count), 0)"
+    warning: "Divide the totals. Never average the averages of states or quarters."
+    example_question: "What was the average payment size in 2025?"
+    example_sql: |
+      SELECT ROUND(SUM(f.txn_amount) / NULLIF(SUM(f.txn_count), 0), 2) AS average_payment
+      FROM pulse.fact_state_quarter f
+      JOIN pulse.dim_quarter q USING (quarter_id)
+      WHERE q.year = 2025;
+
+  registered_users:
+    meaning: "Total users registered up to the end of a quarter (running total)"
+    formula: "SUM(registered_users) for ONE quarter only"
+    can_add_across_quarters: false
+    warning: "Adding quarters counts the same person many times. For a year, use its last available quarter."
+    example_question: "How many registered users are there?"
+    example_sql: |
+      SELECT SUM(registered_users) AS registered_users
+      FROM pulse.fact_state_quarter
+      WHERE quarter_id = 20263;
+
+  new_users:
+    meaning: "Users added in a period"
+    formula: "registered_users at the end of the period minus registered_users just before it started"
+    example_question: "How many new users joined in 2025?"
+    example_sql: |
+      SELECT SUM(registered_users) FILTER (WHERE quarter_id = 20254)
+           - SUM(registered_users) FILTER (WHERE quarter_id = 20244) AS new_users
+      FROM pulse.fact_state_quarter;
+
+  registered_merchants:
+    meaning: "Total merchants registered up to the end of a quarter (running total)"
+    formula: "SUM(registered_merchants) for ONE quarter only"
+    can_add_across_quarters: false
+    warning: "Blank (NULL) means not reported, not zero. Some early values are blank."
+    example_question: "Which 5 states have the most merchants?"
+    example_sql: |
+      SELECT s.state_name, f.registered_merchants
+      FROM pulse.fact_state_quarter f
+      JOIN pulse.dim_state s USING (state_id)
+      WHERE f.quarter_id = 20263 AND f.registered_merchants IS NOT NULL
+      ORDER BY f.registered_merchants DESC
+      LIMIT 5;
+
+  transactions_per_user:
+    meaning: "Transactions in one quarter divided by registered users at the end of that quarter"
+    formula: "SUM(txn_count) / NULLIF(SUM(registered_users), 0), same quarter"
+    warning: "Registered users include inactive people, so this is not activity per active user."
+    example_question: "Which 5 states had the most transactions per registered user in the latest quarter?"
+    example_sql: |
+      SELECT s.state_name, ROUND(f.txn_count::numeric / NULLIF(f.registered_users, 0), 1) AS transactions_per_user
+      FROM pulse.fact_state_quarter f
+      JOIN pulse.dim_state s USING (state_id)
+      WHERE f.quarter_id = 20263
+      ORDER BY transactions_per_user DESC
+      LIMIT 5;
+
+  yoy_growth_pct:
+    meaning: "Percent change against the same period one year earlier"
+    formula: "(current - last_year) * 100 / last_year"
+    warning: "2026 has only Q1 to Q3. Compare it with Q1 to Q3 of 2025, never with full 2025."
+    example_question: "How much did payment value grow in 2026 so far?"
+    example_sql: |
+      SELECT ROUND((SUM(f.txn_amount) FILTER (WHERE q.year = 2026)
+                  - SUM(f.txn_amount) FILTER (WHERE q.year = 2025)) * 100
+                  / NULLIF(SUM(f.txn_amount) FILTER (WHERE q.year = 2025), 0), 1) AS yoy_growth_pct
+      FROM pulse.fact_state_quarter f
+      JOIN pulse.dim_quarter q USING (quarter_id)
+      WHERE q.year IN (2025, 2026) AND q.quarter <= 3;
+
+  category_share_pct:
+    meaning: "Share of transaction COUNT by category"
+    formula: "category txn_count * 100 / total txn_count"
+    warning: "There is no amount by category. If asked for it, say the data does not have it."
+    example_question: "What share of transactions was P2P in the latest quarter?"
+    example_sql: |
+      SELECT category, ROUND(SUM(txn_count) * 100 / SUM(SUM(txn_count)) OVER (), 1) AS share_pct
+      FROM pulse.fact_state_category
+      WHERE quarter_id = 20263
+      GROUP BY category
+      ORDER BY share_pct DESC;
+
+rules:
+  - "If no period is given, use the latest quarter and say so in the answer."
+  - "'Last year' or a plain year means a calendar year. Use financial_year only when the user says FY or financial year."
+  - "For state or India questions use fact_state_quarter. For district questions use fact_district_quarter. Never add the two together."
+  - "Some district names exist in more than one state. Always show state_name with district_name."
+  - "Match names without case, for example: state_name ILIKE 'rajasthan'."
+  - "Retail means payments to merchants. Utility means recharges and bill payments. P2P means person to person."
+  - "Show money in crore rupees and round it."
+  - "If the data cannot answer the question, say so. Do not guess."
+  - "Write only one SELECT query. Never change the data."
+
+words_people_use:
+  sales / value / GMV: amount_crore
+  volume / number of payments: transactions
+  ticket size / average order: average_payment
+  customers / people: registered_users
+  shops / shopkeepers / dukaan: registered_merchants

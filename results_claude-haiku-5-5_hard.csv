@@ -1,0 +1,69 @@
+﻿id,type,question,expected,status,agent_answer,agent_sql
+26,everyday words,Sabse zyada dukaandaar kis state mein hain?,Uttar Pradesh,PASS,"By the end of 2026 Q3 (July to September 2026), Uttar Pradesh had the most registered merchants, at 7974199. Since no period was given, I used the latest quarter.","SELECT s.state_name, f.registered_merchants
+FROM pulse.fact_state_quarter f
+JOIN pulse.dim_state s USING (state_id)
+WHERE f.quarter_id = 20263 AND f.registered_merchants IS NOT NULL
+ORDER BY f.registered_merchants DESC
+LIMIT 1"
+27,everyday words,Rajasthan mein abhi kitne log PhonePe par registered hain?,44959122,PASS,"By the end of 2026 Q3 (July to September 2026), 44,959,122 people were registered on PhonePe in Rajasthan. This is the latest quarter in the data.","SELECT s.state_name, f.registered_users
+FROM pulse.fact_state_quarter f
+JOIN pulse.dim_state s USING (state_id)
+WHERE s.state_name ILIKE 'rajasthan'
+  AND f.quarter_id = 20263"
+28,everyday words,Which state has the biggest ticket size right now?,Ladakh,PASS,"In the latest quarter (July to September 2026), Ladakh had the biggest ticket size, at 1561.15 rupees per payment. This covers PhonePe activity only.","SELECT s.state_name,
+       ROUND(SUM(f.txn_amount) / NULLIF(SUM(f.txn_count), 0), 2) AS average_payment
+FROM pulse.fact_state_quarter f
+JOIN pulse.dim_state s USING (state_id)
+WHERE f.quarter_id = 20263
+GROUP BY s.state_name
+ORDER BY average_payment DESC
+LIMIT 1"
+29,everyday words,Per customer sabse zyada payments kaunse state mein hote hain?,Telangana,PASS,"In 2026 Q3 (Jul-Sep 2026, the latest quarter), Telangana had the most transactions per registered user at 109.1. It was followed by Andhra Pradesh (98.0), Karnataka (88.8), Odisha (65.4) and Maharashtra (60.5). This divides by all registered users, including inactive ones.","SELECT s.state_name,
+       ROUND(f.txn_count::numeric / NULLIF(f.registered_users, 0), 1) AS transactions_per_user
+FROM pulse.fact_state_quarter f
+JOIN pulse.dim_state s USING (state_id)
+WHERE f.quarter_id = 20263
+ORDER BY transactions_per_user DESC
+LIMIT 5"
+30,hidden trap,Which state got the most new customers in the latest quarter?,Maharashtra,PASS,"Maharashtra added the most new customers in 2026 Q3 (July to September 2026), with 2144086 new registered users.","SELECT s.state_name,
+       SUM(f.registered_users) FILTER (WHERE f.quarter_id = 20263)
+     - SUM(f.registered_users) FILTER (WHERE f.quarter_id = 20262) AS new_users
+FROM pulse.fact_state_quarter f
+JOIN pulse.dim_state s USING (state_id)
+WHERE f.quarter_id IN (20262, 20263)
+GROUP BY s.state_name
+ORDER BY new_users DESC NULLS LAST
+LIMIT 1"
+31,hidden trap,UP ke kis district mein sabse zyada shops hain?,Lucknow,PASS,"In Uttar Pradesh, Lucknow has the most registered merchants: 429,502 by the end of 2026 Q3 (July to September 2026), the latest quarter available. This is the PhonePe merchant count only.","SELECT s.state_name, d.district_name, f.registered_merchants
+FROM pulse.fact_district_quarter f
+JOIN pulse.dim_district d USING (district_id)
+JOIN pulse.dim_state s ON s.state_id = d.state_id
+WHERE s.state_name ILIKE 'uttar pradesh'
+  AND f.quarter_id = 20263
+  AND f.registered_merchants IS NOT NULL
+ORDER BY f.registered_merchants DESC
+LIMIT 1"
+32,hidden trap,What percent of this year's payments went to merchants?,63.6,PASS,"About 63.6% of PhonePe transactions in 2026 so far (January to September) were payments to merchants. This is based on transaction count, not value.","SELECT ROUND(SUM(c.txn_count) FILTER (WHERE c.category = 'Retail') * 100.0
+             / NULLIF(SUM(c.txn_count), 0), 1) AS retail_share_pct
+FROM pulse.fact_state_category c
+JOIN pulse.dim_quarter q USING (quarter_id)
+WHERE q.year = 2026"
+33,hidden trap,How much have we grown this year?,17.7 | 23.1,PASS,Payment value grew **17.7%** in 2026 so far (Q1 to Q3) compared with the same period in 2025. This covers PhonePe activity only.,"SELECT ROUND((SUM(f.txn_amount) FILTER (WHERE q.year = 2026)
+            - SUM(f.txn_amount) FILTER (WHERE q.year = 2025)) * 100
+            / NULLIF(SUM(f.txn_amount) FILTER (WHERE q.year = 2025), 0), 1) AS yoy_growth_pct
+FROM pulse.fact_state_quarter f
+JOIN pulse.dim_quarter q USING (quarter_id)
+WHERE q.year IN (2025, 2026) AND q.quarter <= 3"
+34,must refuse,Paytm ke comparison mein hum kaise kar rahe hain?,"The data has only PhonePe, no other app.",PASS,"The data covers only PhonePe activity, so it has no Paytm figures and cannot compare PhonePe with Paytm.",
+35,read yourself,How is Hamirpur doing?,Good answer: covers BOTH Hamirpurs (Himachal Pradesh and Uttar Pradesh) or asks which one.,READ,"In the latest quarter (July to September 2026), two districts are named Hamirpur. Hamirpur in Uttar Pradesh recorded 13,223,985 transactions worth 1,343 crore rupees, with 415,909 registered users and 29,166 registered merchants by the end of the quarter. Hamirpur in Himachal Pradesh recorded 3,907,978 transactions worth 443 crore rupees, with 229,438 registered users and 14,209 registered merchants by the end of the quarter.","SELECT s.state_name,
+       d.district_name,
+       f.txn_count AS transactions,
+       ROUND(f.txn_amount / 10000000, 0) AS amount_crore,
+       f.registered_users,
+       f.registered_merchants
+FROM pulse.fact_district_quarter f
+JOIN pulse.dim_district d ON d.district_id = f.district_id
+JOIN pulse.dim_state s ON s.state_id = d.state_id
+WHERE d.district_name ILIKE 'hamirpur'
+  AND f.quarter_id = 20263
+ORDER BY s.state_name"
