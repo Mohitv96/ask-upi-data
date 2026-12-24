@@ -21,7 +21,7 @@ It is a text-to-SQL agent with fixed steps. It does not plan its own multi-step 
 
 ## Test results
 
-Each question has a known answer, calculated separately in SQL and in Python.
+Every question that the data can answer has a known answer, calculated separately in SQL and in Python. The rest check that the agent refuses instead of guessing.
 
 | Test | Model | Score |
 |---|---|---|
