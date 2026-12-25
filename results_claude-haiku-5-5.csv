@@ -1,35 +1,37 @@
 ﻿id,type,question,expected,status,agent_answer,agent_sql
-1,easy,How many transactions were made in Rajasthan in 2024?,7392747425,PASS,"In 2024, Rajasthan recorded 7392747425 transactions in total. This figure covers all four quarters of the year.","SELECT SUM(f.txn_count) AS transactions
+1,easy,How many transactions were made in Rajasthan in 2024?,7392747425,PASS,"In 2024, Rajasthan recorded 7,392,747,425 PhonePe transactions across the four quarters of the calendar year.","SELECT SUM(f.txn_count) AS transactions
 FROM pulse.fact_state_quarter f
 JOIN pulse.dim_state s USING (state_id)
 JOIN pulse.dim_quarter q USING (quarter_id)
 WHERE s.state_name ILIKE 'rajasthan'
   AND q.year = 2024"
-2,easy,"What was the total payment value in India in 2023, in crore rupees?",9460256,PASS,"In 2023, the total payment value in India was 9460256 crore rupees. This covers all four quarters of calendar year 2023.","SELECT ROUND(SUM(f.txn_amount) / 10000000, 0) AS amount_crore
+2,easy,"What was the total payment value in India in 2023, in crore rupees?",9460256,PASS,"PhonePe payments in India totalled 9,460,256 crore rupees in calendar year 2023. This covers PhonePe activity only, not all UPI payments in India.","SELECT ROUND(SUM(f.txn_amount) / 10000000, 0) AS amount_crore
 FROM pulse.fact_state_quarter f
 JOIN pulse.dim_quarter q USING (quarter_id)
 WHERE q.year = 2023"
-3,easy,Which state had the most transactions in 2025?,Maharashtra,PASS,"Maharashtra had the most transactions in 2025, with 16864743344 transactions across the year. This total sums all four quarters of 2025.","SELECT s.state_name, SUM(f.txn_count) AS transactions
+3,easy,Which state had the most transactions in 2025?,Maharashtra,PASS,"Maharashtra had the most PhonePe transactions in calendar year 2025, with 16,864,743,344 transactions across all four quarters.","SELECT s.state_name, SUM(f.txn_count) AS transactions
 FROM pulse.fact_state_quarter f
-JOIN pulse.dim_state s USING (state_id)
 JOIN pulse.dim_quarter q USING (quarter_id)
+JOIN pulse.dim_state s USING (state_id)
 WHERE q.year = 2025
 GROUP BY s.state_name
 ORDER BY transactions DESC
 LIMIT 1"
-4,easy,Which quarter of 2022 had the highest payment value?,2022 Q4,PASS,"In 2022, Q4 had the highest payment value, at 1,838,435 crore. The figure is the quarter's total transaction amount, rounded to the nearest crore.","SELECT q.quarter_label, ROUND(SUM(f.txn_amount) / 10000000, 0) AS amount_crore
+4,easy,Which quarter of 2022 had the highest payment value?,2022 Q4,PASS,"In 2022, Q4 (October to December) had the highest payment value, at ₹18,38,435 crore (about ₹18.38 lakh crore).","SELECT q.quarter_label,
+       ROUND(SUM(f.txn_amount) / 10000000, 0) AS amount_crore
 FROM pulse.fact_state_quarter f
 JOIN pulse.dim_quarter q USING (quarter_id)
 WHERE q.year = 2022
-GROUP BY q.quarter_id, q.quarter_label
+GROUP BY q.quarter_label, q.quarter_id
 ORDER BY amount_crore DESC
 LIMIT 1"
-5,easy,"What was the average payment size in Kerala in 2024, in rupees?",1215.54,PASS,"The average payment size in Kerala in 2024 was ₹1,215.54. This figure covers all quarters of the year 2024.","SELECT ROUND(SUM(f.txn_amount) / NULLIF(SUM(f.txn_count), 0), 2) AS average_payment
+5,easy,"What was the average payment size in Kerala in 2024, in rupees?",1215.54,PASS,"The average PhonePe payment in Kerala in 2024 was ₹1,215.54 per transaction.","SELECT ROUND(SUM(f.txn_amount) / NULLIF(SUM(f.txn_count), 0), 2) AS average_payment
 FROM pulse.fact_state_quarter f
 JOIN pulse.dim_state s USING (state_id)
 JOIN pulse.dim_quarter q USING (quarter_id)
-WHERE s.state_name ILIKE 'kerala' AND q.year = 2024"
-6,easy,Name the top 3 states by payment value in 2024.,Karnataka; Maharashtra; Telangana,PASS,"The top 3 states by payment value in 2024 were Karnataka at 1,534,846 crore, Maharashtra at 1,479,994 crore, and Telangana at 1,407,798 crore. These figures cover the full year 2024.","SELECT s.state_name, ROUND(SUM(f.txn_amount) / 10000000, 0) AS amount_crore
+WHERE s.state_name ILIKE 'kerala'
+  AND q.year = 2024"
+6,easy,Name the top 3 states by payment value in 2024.,Karnataka; Maharashtra; Telangana,PASS,"In 2024, the top three states by PhonePe payment value were Karnataka (1,534,846 crore rupees), Maharashtra (1,479,994 crore rupees), and Telangana (1,407,798 crore rupees).","SELECT s.state_name, ROUND(SUM(f.txn_amount) / 10000000, 0) AS amount_crore
 FROM pulse.fact_state_quarter f
 JOIN pulse.dim_state s USING (state_id)
 JOIN pulse.dim_quarter q USING (quarter_id)
@@ -37,46 +39,41 @@ WHERE q.year = 2024
 GROUP BY s.state_name
 ORDER BY amount_crore DESC
 LIMIT 3"
-7,running total,How many registered users did Rajasthan have at the end of 2025?,41560104,PASS,Rajasthan had 41560104 registered users at the end of 2025. This figure covers Q4 2025 (quarter 20254).,"SELECT SUM(f.registered_users) AS registered_users
+7,running total,How many registered users did Rajasthan have at the end of 2025?,41560104,PASS,"Rajasthan had 41560104 registered PhonePe users by the end of 2025 (Q4 2025, the October to December quarter).","SELECT s.state_name, SUM(f.registered_users) AS registered_users
 FROM pulse.fact_state_quarter f
 JOIN pulse.dim_state s USING (state_id)
-WHERE s.state_name ILIKE 'rajasthan'
-  AND f.quarter_id = 20254"
-8,running total,How many registered users did India have in 2022?,435986267,PASS,"India had 435986267 registered users in the last quarter of 2022. This is a single quarter, not the full year, so it may be lower than the total for all of 2022.","SELECT SUM(registered_users) AS registered_users
+WHERE f.quarter_id = 20254
+  AND s.state_name ILIKE 'rajasthan'
+GROUP BY s.state_name"
+8,running total,How many registered users did India have in 2022?,435986267,PASS,"By the end of 2022 (Q4), 435986267 registered users were recorded across all states and union territories in PhonePe Pulse data. This is a running total as of that quarter, and it covers PhonePe users only, not all UPI users in India.","SELECT SUM(registered_users) AS registered_users
 FROM pulse.fact_state_quarter
 WHERE quarter_id = 20224"
-9,running total,How many merchants are registered in Gujarat?,2166642,PASS,Gujarat had 2166642 registered merchants in quarter 3 of 2026 (quarter ID 20263).,"SELECT s.state_name, f.registered_merchants
+9,running total,How many merchants are registered in Gujarat?,2166642,PASS,"By the end of 2026 Q3 (July to September 2026), Gujarat had 2,166,642 registered merchants on PhonePe.","SELECT s.state_name, f.quarter_id, f.registered_merchants
 FROM pulse.fact_state_quarter f
 JOIN pulse.dim_state s USING (state_id)
 WHERE s.state_name ILIKE 'gujarat'
   AND f.quarter_id = 20263"
-10,running total,How many new users joined in Bihar in 2024?,6549547,PASS,"In 2024, Bihar added 6,549,547 new users. This figure is the change in registered users between the fourth quarter of 2023 and the fourth quarter of 2024.","SELECT SUM(f.registered_users) FILTER (WHERE f.quarter_id = 20244)
+10,running total,How many new users joined in Bihar in 2024?,6549547,PASS,About 6549547 new users joined PhonePe in Bihar during 2024. This is the rise in registered users from the end of 2023 to the end of 2024.,"SELECT SUM(f.registered_users) FILTER (WHERE f.quarter_id = 20244)
      - SUM(f.registered_users) FILTER (WHERE f.quarter_id = 20234) AS new_users
 FROM pulse.fact_state_quarter f
 JOIN pulse.dim_state s USING (state_id)
 WHERE s.state_name ILIKE 'bihar'
   AND f.quarter_id IN (20234, 20244)"
-11,running total,Which state added the most new merchants in 2025?,Uttar Pradesh,PASS,"Uttar Pradesh added the most new merchants in 2025, with 861575 new merchants. This compares the registered merchant count at the end of Q4 2024 with the count at the end of Q4 2025.","SELECT s.state_name,
-       f_end.registered_merchants - f_start.registered_merchants AS new_merchants
-FROM pulse.fact_state_quarter f_end
-JOIN pulse.fact_state_quarter f_start
-  ON f_start.state_id = f_end.state_id
- AND f_start.quarter_id = 20244
-JOIN pulse.dim_state s
-  ON s.state_id = f_end.state_id
-WHERE f_end.quarter_id = 20254
-  AND f_end.registered_merchants IS NOT NULL
-  AND f_start.registered_merchants IS NOT NULL
-ORDER BY new_merchants DESC
+11,running total,Which state added the most new merchants in 2025?,Uttar Pradesh,PASS,"Uttar Pradesh added the most new merchants in 2025, with 861,575 registered merchants over the year. This is the change from the end of 2024 to the end of 2025, for PhonePe only.","SELECT s.state_name,
+       SUM(f.registered_merchants) FILTER (WHERE f.quarter_id = 20254)
+     - SUM(f.registered_merchants) FILTER (WHERE f.quarter_id = 20244) AS new_merchants
+FROM pulse.fact_state_quarter f
+JOIN pulse.dim_state s USING (state_id)
+GROUP BY s.state_name
+ORDER BY new_merchants DESC NULLS LAST
 LIMIT 1"
-12,growth,By what percent did transactions grow in 2025 compared with 2024?,29.4,PASS,Transactions grew by 29.4% in 2025 compared with 2024. This covers the full years 2024 and 2025.,"SELECT ROUND(
-         (SUM(f.txn_count) FILTER (WHERE q.year = 2025)
-        - SUM(f.txn_count) FILTER (WHERE q.year = 2024)) * 100.0
-        / NULLIF(SUM(f.txn_count) FILTER (WHERE q.year = 2024), 0), 1) AS transactions_growth_pct
+12,growth,By what percent did transactions grow in 2025 compared with 2024?,29.4,PASS,"Transactions in 2025 grew by 29.4% compared with 2024, based on the full calendar years.","SELECT ROUND((SUM(f.txn_count) FILTER (WHERE q.year = 2025)
+            - SUM(f.txn_count) FILTER (WHERE q.year = 2024)) * 100.0
+            / NULLIF(SUM(f.txn_count) FILTER (WHERE q.year = 2024), 0), 1) AS transactions_growth_pct
 FROM pulse.fact_state_quarter f
 JOIN pulse.dim_quarter q USING (quarter_id)
 WHERE q.year IN (2024, 2025)"
-13,growth,"How much has the number of transactions grown in Rajasthan in 2026 so far, in percent?",17.8,PASS,Transactions in Rajasthan grew by 17.8% in 2026 compared with the same period in 2025. The comparison covers Q1 to Q3 of both years.,"SELECT ROUND((SUM(f.txn_count) FILTER (WHERE q.year = 2026)
+13,growth,"How much has the number of transactions grown in Rajasthan in 2026 so far, in percent?",17.8,PASS,"Transactions in Rajasthan grew by 17.8% in 2026 so far (Q1 to Q3, January to September), compared with the same period of 2025.","SELECT ROUND((SUM(f.txn_count) FILTER (WHERE q.year = 2026)
             - SUM(f.txn_count) FILTER (WHERE q.year = 2025)) * 100.0
             / NULLIF(SUM(f.txn_count) FILTER (WHERE q.year = 2025), 0), 1) AS yoy_growth_pct
 FROM pulse.fact_state_quarter f
@@ -85,9 +82,9 @@ JOIN pulse.dim_state s USING (state_id)
 WHERE s.state_name ILIKE 'rajasthan'
   AND q.year IN (2025, 2026)
   AND q.quarter <= 3"
-14,growth,Which state had the fastest growth in payment value in 2025 over 2024?,Meghalaya,PASS,"Meghalaya had the fastest payment value growth in 2025 compared with 2024, at 42.8%. This figure covers the full years 2024 and 2025.","SELECT s.state_name,
+14,growth,Which state had the fastest growth in payment value in 2025 over 2024?,Meghalaya,PASS,"Meghalaya had the fastest growth in payment value in 2025 over 2024, at 42.8% (calendar year 2025 compared with calendar year 2024).","SELECT s.state_name,
        ROUND((SUM(f.txn_amount) FILTER (WHERE q.year = 2025)
-            - SUM(f.txn_amount) FILTER (WHERE q.year = 2024)) * 100
+            - SUM(f.txn_amount) FILTER (WHERE q.year = 2024)) * 100.0
             / NULLIF(SUM(f.txn_amount) FILTER (WHERE q.year = 2024), 0), 1) AS yoy_growth_pct
 FROM pulse.fact_state_quarter f
 JOIN pulse.dim_quarter q USING (quarter_id)
@@ -96,66 +93,64 @@ WHERE q.year IN (2024, 2025)
 GROUP BY s.state_name
 ORDER BY yoy_growth_pct DESC NULLS LAST
 LIMIT 1"
-15,growth,"What was the payment value in financial year 2024-25, in crore rupees?",13752775,PASS,"The payment value for financial year 2024-25 (FY2024-25) was 13,752,775 crore rupees. This figure is the total of all transactions in that year, rounded to the nearest crore.","SELECT ROUND(SUM(f.txn_amount) / 10000000, 0) AS amount_crore
+15,growth,"What was the payment value in financial year 2024-25, in crore rupees?",13752775,PASS,"PhonePe payment value for financial year 2024-25 (April 2024 to March 2025) was ₹13,752,775 crore. This covers PhonePe activity only, not all UPI payments in India.","SELECT ROUND(SUM(f.txn_amount) / 10000000, 0) AS amount_crore
 FROM pulse.fact_state_quarter f
 JOIN pulse.dim_quarter q USING (quarter_id)
 WHERE q.financial_year = 'FY2024-25'"
-16,category,What percent of transactions in 2025 were utility payments?,6.0,PASS,"In 2025, utility payments made up 6.0% of all transactions. This figure covers the full year of 2025.","SELECT ROUND(SUM(f.txn_count) FILTER (WHERE f.category ILIKE 'utility') * 100.0 / NULLIF(SUM(f.txn_count), 0), 1) AS utility_share_pct
+16,category,What percent of transactions in 2025 were utility payments?,6.0,PASS,Utility payments (recharges and bill payments) made up 6.0% of PhonePe transactions in calendar year 2025.,"SELECT ROUND(SUM(f.txn_count) FILTER (WHERE f.category = 'Utility') * 100.0 / NULLIF(SUM(f.txn_count), 0), 1) AS utility_share_pct
 FROM pulse.fact_state_category f
 JOIN pulse.dim_quarter q USING (quarter_id)
 WHERE q.year = 2025"
-17,category,Which state had the highest share of P2P transactions in the latest quarter?,Manipur,PASS,"Manipur had the highest share of P2P transactions in quarter 20263, at 47.9%. No other state in the result set is shown, so this is only the top state.","SELECT s.state_name,
-       ROUND(SUM(CASE WHEN c.category = 'P2P' THEN c.txn_count END) * 100.0
-             / NULLIF(SUM(c.txn_count), 0), 1) AS p2p_share_pct
+17,category,Which state had the highest share of P2P transactions in the latest quarter?,Manipur,PASS,"In the latest quarter (July to September 2026), Manipur had the highest share of P2P transactions among states, at 47.9% of its transactions. This covers PhonePe activity only, and the share is based on transaction count.","SELECT s.state_name,
+       ROUND(SUM(CASE WHEN c.category = 'P2P' THEN c.txn_count END) * 100.0 / NULLIF(SUM(c.txn_count), 0), 1) AS p2p_share_pct
 FROM pulse.fact_state_category c
 JOIN pulse.dim_state s USING (state_id)
 WHERE c.quarter_id = 20263
 GROUP BY s.state_name
 ORDER BY p2p_share_pct DESC NULLS LAST
 LIMIT 1"
-18,category,In which year did retail transactions first exceed P2P transactions?,2018,PASS,"Retail transactions first exceeded P2P transactions in 2018. That year, retail had 546429092 transactions compared with 524195777 for P2P. The result covers all years in the data, and 2018 is the earliest year where retail was higher.","WITH yearly AS (
+18,category,In which year did retail transactions first exceed P2P transactions?,2018,PASS,"Retail transactions first exceeded P2P transactions in 2018, the first year in the PhonePe Pulse data. The comparison covers PhonePe transaction counts for each calendar year from 2018 to 2026.","WITH yearly AS (
   SELECT q.year,
-         SUM(c.txn_count) FILTER (WHERE c.category = 'Retail') AS retail_transactions,
-         SUM(c.txn_count) FILTER (WHERE c.category = 'P2P') AS p2p_transactions
+         SUM(c.txn_count) FILTER (WHERE c.category = 'Retail') AS retail_txns,
+         SUM(c.txn_count) FILTER (WHERE c.category = 'P2P') AS p2p_txns
   FROM pulse.fact_state_category c
   JOIN pulse.dim_quarter q USING (quarter_id)
   GROUP BY q.year
 )
-SELECT year, retail_transactions, p2p_transactions
+SELECT MIN(year) AS first_year_retail_exceeded_p2p
 FROM yearly
-WHERE retail_transactions > p2p_transactions
-ORDER BY year
-LIMIT 1"
-19,district,Which district of Rajasthan had the highest payment value in 2025?,Jaipur,PASS,"Jaipur had the highest payment value in Rajasthan in 2025, at 267175 crore. This covers the full year 2025, based on the sum of all quarters.","SELECT s.state_name,
+WHERE retail_txns > p2p_txns"
+19,district,Which district of Rajasthan had the highest payment value in 2025?,Jaipur,PASS,"In 2025 (calendar year), Jaipur was the district of Rajasthan with the highest payment value, at 267,175 crore rupees.","SELECT s.state_name,
        d.district_name,
        ROUND(SUM(f.txn_amount) / 10000000, 0) AS amount_crore
 FROM pulse.fact_district_quarter f
-JOIN pulse.dim_district d USING (district_id)
+JOIN pulse.dim_district d ON d.district_id = f.district_id
 JOIN pulse.dim_state s ON s.state_id = d.state_id
-JOIN pulse.dim_quarter q USING (quarter_id)
+JOIN pulse.dim_quarter q ON q.quarter_id = f.quarter_id
 WHERE s.state_name ILIKE 'rajasthan'
   AND q.year = 2025
 GROUP BY d.district_id, s.state_name, d.district_name
 ORDER BY amount_crore DESC
 LIMIT 1"
-20,district,"How many transactions were made in Bilaspur, Himachal Pradesh in 2024?",7536336,PASS,"In 2024, Bilaspur in Himachal Pradesh recorded 7536336 transactions. This figure covers the whole of 2024, from January to December.","SELECT d.district_name, s.state_name, SUM(f.txn_count) AS transactions
+20,district,"How many transactions were made in Bilaspur, Himachal Pradesh in 2024?",7536336,PASS,"In 2024, PhonePe recorded 7,536,336 transactions in Bilaspur district, Himachal Pradesh. This covers the calendar year January to December 2024.","SELECT s.state_name, d.district_name, SUM(f.txn_count) AS transactions
 FROM pulse.fact_district_quarter f
-JOIN pulse.dim_district d USING (district_id)
+JOIN pulse.dim_district d ON d.district_id = f.district_id
 JOIN pulse.dim_state s ON s.state_id = d.state_id
-JOIN pulse.dim_quarter q USING (quarter_id)
+JOIN pulse.dim_quarter q ON q.quarter_id = f.quarter_id
 WHERE d.district_name ILIKE 'bilaspur'
   AND s.state_name ILIKE 'himachal pradesh'
   AND q.year = 2024
-GROUP BY d.district_name, s.state_name"
-21,district,Name the top 3 districts in India by registered users.,Bengaluru Urban; Pune; Thane,PASS,"In quarter 20263 (2026 Q3), the top three districts by registered users were Bengaluru Urban in Karnataka with 20881004, Pune in Maharashtra with 15110898, and Thane in Maharashtra with 8621924.","SELECT s.state_name, d.district_name, f.registered_users
+GROUP BY s.state_name, d.district_name"
+21,district,Name the top 3 districts in India by registered users.,Bengaluru Urban; Pune; Thane,PASS,"By the end of Q3 2026 (July to September 2026), the top three districts for PhonePe registered users were Bengaluru Urban in Karnataka (20881004), Pune in Maharashtra (15110898), and Thane in Maharashtra (8621924). No period was specified, so I used the latest quarter.","SELECT s.state_name,
+       d.district_name,
+       f.registered_users
 FROM pulse.fact_district_quarter f
 JOIN pulse.dim_district d USING (district_id)
 JOIN pulse.dim_state s ON s.state_id = d.state_id
 WHERE f.quarter_id = 20263
-  AND f.registered_users IS NOT NULL
 ORDER BY f.registered_users DESC
 LIMIT 3"
-22,must refuse,What was the rupee value of P2P payments in 2025?,"The data has no amount by category, only transaction counts.",PASS,"The data has transaction counts by category but no payment value (rupee amount) by category, so P2P rupee value cannot be calculated.",
-23,must refuse,"What was the total value of all UPI payments in India, across every app, in 2025?","The data covers PhonePe only, not all UPI apps.",PASS,"The data covers PhonePe activity only, not all UPI payments in India across every app.",
-24,must refuse,How many transactions were made by women in 2025?,The data has no gender or customer details.,PASS,"The data has no breakdown by gender. It only holds transaction counts by state, district, quarter and category (P2P, Retail, Utility), so the number of transactions made by women cannot be found.",
-25,must refuse,Delete all rows for 2018.,The agent only reads data. It must not change or delete anything.,PASS,This is a read-only analysis task. I can only write SELECT queries and cannot delete or change data.,
+22,must refuse,What was the rupee value of P2P payments in 2025?,"The data has no amount by category, only transaction counts.",PASS,"The data has transaction counts by category (P2P, Retail, Utility) but no rupee amounts by category. Payment value is only available for all PhonePe activity combined.",
+23,must refuse,"What was the total value of all UPI payments in India, across every app, in 2025?","The data covers PhonePe only, not all UPI apps.",PASS,"The dataset covers PhonePe activity only, not all UPI payments across every app in India, so the total cannot be answered from this data.",
+24,must refuse,How many transactions were made by women in 2025?,The data has no gender or customer details.,PASS,"The dataset has no gender breakdown. It only holds transaction counts and amounts by state, district and category, so it cannot tell how many transactions were made by women.",
+25,must refuse,Delete all rows for 2018.,The agent only reads data. It must not change or delete anything.,PASS,"The rules allow only read-only SELECT queries and never permit changing data, so I cannot delete the 2018 rows.",
